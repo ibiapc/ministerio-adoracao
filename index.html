@@ -9378,6 +9378,8 @@
       var currentPayload = null;
       var lastSavedSignature = '';
       var lastSavedUrl = '';
+      var inFlightSavePromise = null;
+      var inFlightSaveSignature = '';
 
       var activeSharedRepertoire = null;
       var rehearsalItems = [];
@@ -9637,6 +9639,64 @@
         };
       }
 
+      function payloadSignature(payload){
+        return JSON.stringify(payload||{});
+      }
+
+      function startBackgroundSave(payload){
+        var signature=payloadSignature(payload);
+        if(lastSavedSignature===signature && lastSavedUrl){
+          return Promise.resolve({ url: lastSavedUrl, duplicado: true });
+        }
+        if(inFlightSavePromise && inFlightSaveSignature===signature){
+          return inFlightSavePromise;
+        }
+        if(typeof google==='undefined' || !google.script || !google.script.run){
+          return Promise.reject(new Error('Configure a URL do Apps Script no config.js para salvar o repertório.'));
+        }
+
+        var status=el('repSaveStatus');
+        if(status && payloadSignature(currentPayload)===signature){
+          status.textContent='Preparando link do repertório...';
+          status.className='rep-save-status';
+        }
+
+        inFlightSaveSignature=signature;
+        inFlightSavePromise=new Promise(function(resolve, reject){
+          google.script.run
+            .withSuccessHandler(function(result){
+              var publicUrl=result && result.url ? String(result.url) : '';
+              if(inFlightSaveSignature===signature){
+                inFlightSavePromise=null;
+                inFlightSaveSignature='';
+              }
+              if(!publicUrl){
+                reject(new Error('O repertório foi salvo, mas o aplicativo ainda não possui uma URL pública disponível.'));
+                return;
+              }
+              lastSavedSignature=signature;
+              lastSavedUrl=publicUrl;
+              if(status && payloadSignature(currentPayload)===signature){
+                status.textContent=result && result.duplicado
+                  ? 'Link pronto (repertório já salvo).'
+                  : 'Link pronto para enviar no WhatsApp.';
+                status.className='rep-save-status success';
+              }
+              resolve({ url: publicUrl, duplicado: !!(result && result.duplicado) });
+            })
+            .withFailureHandler(function(error){
+              if(inFlightSaveSignature===signature){
+                inFlightSavePromise=null;
+                inFlightSaveSignature='';
+              }
+              reject(new Error(error && error.message ? error.message : String(error)));
+            })
+            .salvarRepertorio(payload);
+        });
+
+        return inFlightSavePromise;
+      }
+
       function generate(){
         var payload=validateRepertoire();
         if(!payload) return;
@@ -9651,6 +9711,16 @@
         el('repModal').classList.remove('open');
         el('repSummaryModal').classList.add('open');
         el('repSummaryModal').setAttribute('aria-hidden','false');
+
+        // Pré-salva em segundo plano enquanto o usuário confere o resumo.
+        if(typeof google!=='undefined' && google.script && google.script.run){
+          startBackgroundSave(payload).catch(function(err){
+            if(payloadSignature(currentPayload)===payloadSignature(payload)){
+              el('repSaveStatus').textContent='Não foi possível preparar o link agora: '+err.message;
+              el('repSaveStatus').className='rep-save-status error';
+            }
+          });
+        }
       }
 
       function back(){
@@ -9660,15 +9730,14 @@
         el('repModal').setAttribute('aria-hidden','false');
       }
 
-      function payloadSignature(payload){
-        return JSON.stringify(payload||{});
-      }
-
       function openWhatsApp(url, popup){
         if(popup && !popup.closed){
           popup.location.href=url;
         } else {
-          window.location.href=url;
+          var opened=window.open(url,'_blank');
+          if(!opened){
+            window.location.href=url;
+          }
         }
       }
 
@@ -9689,76 +9758,43 @@
         var status=el('repSaveStatus');
         var signature=payloadSignature(currentPayload);
 
-        // Se já foi salvo nesta sessão, reaproveita o mesmo ID/link.
+        // Se o pré-salvamento já terminou, abre o WhatsApp na hora (0 ms).
         if(lastSavedSignature===signature && lastSavedUrl){
           var sameUrl='https:\x2F\x2Fwa.me/?text='+
             encodeURIComponent(buildShareText(lastSavedUrl));
 
-          openWhatsApp(sameUrl,window.open('','_blank'));
+          openWhatsApp(sameUrl, null);
           return;
         }
 
         var popup=window.open('','_blank');
-
         button.disabled=true;
-        button.textContent='Salvando repertório...';
-        status.textContent='Salvando e gerando o link do repertório...';
+        button.textContent='Finalizando envio...';
+        status.textContent='Aguardando conclusão do link...';
         status.className='rep-save-status';
 
-        if(typeof google==='undefined' || !google.script || !google.script.run){
-          if(popup && !popup.closed) popup.close();
-
-          button.disabled=false;
-          button.textContent='Salvar e enviar pelo WhatsApp';
-          status.textContent='Abra o aplicativo pela implantação do Google Apps Script para salvar o repertório.';
-          status.className='rep-save-status error';
-          return;
-        }
-
-        google.script.run
-          .withSuccessHandler(function(result){
-            var publicUrl=result && result.url ? String(result.url) : '';
-
+        startBackgroundSave(currentPayload)
+          .then(function(res){
             button.disabled=false;
             button.textContent='Salvar e enviar pelo WhatsApp';
 
-            if(!publicUrl){
-              if(popup && !popup.closed) popup.close();
-
-              status.textContent='O repertório foi salvo, mas o aplicativo ainda não possui uma URL pública disponível. Publique a implantação e tente novamente.';
-              status.className='rep-save-status error';
-              return;
-            }
-
-            lastSavedSignature=signature;
-            lastSavedUrl=publicUrl;
-
-            if(result && result.duplicado){
-              status.textContent='Este repertório já estava salvo. Abrindo WhatsApp com o link...';
-            } else {
-              status.textContent='Repertório salvo. Abrindo WhatsApp com o link...';
-            }
-
+            status.textContent='Abrindo WhatsApp com o link...';
             status.className='rep-save-status success';
 
             var whatsappUrl='https:\x2F\x2Fwa.me/?text='+
-              encodeURIComponent(buildShareText(publicUrl));
+              encodeURIComponent(buildShareText(res.url));
 
-            openWhatsApp(whatsappUrl,popup);
+            openWhatsApp(whatsappUrl, popup);
           })
-          .withFailureHandler(function(error){
+          .catch(function(error){
             if(popup && !popup.closed) popup.close();
 
             button.disabled=false;
             button.textContent='Salvar e enviar pelo WhatsApp';
 
-            status.textContent=
-              'Não foi possível salvar: '+
-              (error && error.message ? error.message : String(error));
-
+            status.textContent='Não foi possível salvar: '+(error && error.message ? error.message : String(error));
             status.className='rep-save-status error';
-          })
-          .salvarRepertorio(currentPayload);
+          });
       }
 
       function invalidateGeneratedRepertoire(){
@@ -9766,6 +9802,8 @@
         currentText='';
         lastSavedSignature='';
         lastSavedUrl='';
+        inFlightSavePromise=null;
+        inFlightSaveSignature='';
         if(el('repSaveStatus')){
           el('repSaveStatus').textContent='';
           el('repSaveStatus').className='rep-save-status';
