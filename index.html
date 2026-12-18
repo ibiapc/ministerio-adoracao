@@ -14,7 +14,7 @@
   <title>Ministério Adoração</title>
   <script>
     /* Diagnóstico: registra erros de script para que uma falha nunca passe em silêncio. */
-    window.__siteBuild = '2026-12-16a';
+    window.__siteBuild = '2026-12-18a';
     window.__siteErrors = [];
     /* Procura, em cada script da página, o trecho que o navegador não consegue ler. */
     window.__probeScripts = function () {
@@ -6785,7 +6785,7 @@
       backdrop-filter:blur(14px);
       -webkit-backdrop-filter:blur(14px);
     }
-    .app-confirm-modal.open{display:grid;animation:fluidBackdropIn 180ms ease both}
+    .app-confirm-modal.open, .saved-reps-overlay.open{display:grid;animation:fluidBackdropIn 180ms ease both}
     .app-confirm-box{
       width:min(390px,100%);
       padding:22px;
@@ -6892,7 +6892,7 @@
           <span class="side-menu-icon">♫</span>
           <span class="side-menu-copy">
             <strong>Repertórios salvos</strong>
-            <small>Abrir o histórico no Admin</small>
+            <small>Histórico da banda e Modo Ensaio</small>
           </span>
           <span class="side-menu-arrow">›</span>
         </button>
@@ -6929,7 +6929,7 @@
       </div>
 
       <div class="side-menu-foot">
-        Ministério Adoração · v2026.12
+        Ministério Adoração · v2026.12b
       </div>
     </aside>
   </div>
@@ -10405,6 +10405,8 @@
           .obterRepertorioPublico(String(repertoireId));
       }
 
+      window.__openRepertoireRehearsal = loadSharedRepertoire;
+
       el('sharedRepClose').addEventListener('click',closeSharedRepertoire);
 
       el('sharedRepStart').addEventListener('click',function(){
@@ -12549,15 +12551,9 @@
           const adminBtn=document.getElementById('adminBtn');
           if(adminBtn) adminBtn.click();
         }else if(action==='saved'){
-          const adminBtn=document.getElementById('adminBtn');
-          if(adminBtn) adminBtn.click();
-          setTimeout(()=>{
-            const repSection=document.getElementById('adminCollapseRepertoires');
-            if(repSection && !repSection.classList.contains('open')){
-              const t=repSection.querySelector('.admin-collapse-toggle');
-              if(t) t.click();
-            }
-          },120);
+          if(typeof window.__openSavedRepertoires==='function'){
+            window.__openSavedRepertoires();
+          }
         }else if(action==='scale'){
           if(window.MinisterioEscalas){
             window.MinisterioEscalas.openPublic();
@@ -12641,6 +12637,785 @@
       </div>
     </div>
   </div>
+
+
+  <!-- ===== ÁREA PÚBLICA: REPERTÓRIOS SALVOS PARA INTEGRANTES ===== -->
+  <style>
+    .saved-reps-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1020;
+      background: var(--theme-overlay, rgba(0, 0, 0, .62));
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: stretch;
+      justify-content: center;
+      padding: 0;
+    }
+    .saved-reps-overlay.open {
+      display: flex;
+    }
+    .saved-reps-shell {
+      width: 100%;
+      max-width: 780px;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .saved-reps-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--theme-header-bg, var(--panel));
+      flex-shrink: 0;
+    }
+    .saved-reps-header-copy {
+      min-width: 0;
+    }
+    .saved-reps-header-copy h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -.02em;
+      line-height: 1.2;
+    }
+    .saved-reps-header-copy p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .saved-reps-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .saved-reps-icon-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .saved-reps-icon-btn:hover {
+      border-color: var(--accent);
+      background: var(--panel-2);
+    }
+    .saved-reps-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px 16px 36px;
+    }
+    .saved-reps-featured {
+      background: linear-gradient(155deg, var(--accent-soft), transparent 52%), var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .saved-reps-eyebrow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .saved-reps-eyebrow-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--accent);
+    }
+    .saved-reps-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--panel-3);
+      color: var(--muted);
+    }
+    .saved-reps-badge.is-planejado {
+      background: rgba(215, 165, 72, .16);
+      color: #e6b355;
+    }
+    .saved-reps-badge.is-cantado {
+      background: rgba(36, 138, 61, .18);
+      color: #4ade80;
+    }
+    html[data-theme="light"] .saved-reps-badge.is-planejado {
+      color: #92400e;
+    }
+    html[data-theme="light"] .saved-reps-badge.is-cantado {
+      color: #166534;
+    }
+    .saved-reps-featured-title {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: -.02em;
+    }
+    .saved-reps-featured-meta {
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .saved-reps-songs {
+      list-style: none;
+      margin: 12px 0 14px;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+    }
+    .saved-reps-song {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .saved-reps-song:hover {
+      border-color: var(--accent);
+    }
+    .saved-reps-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .saved-reps-song-copy {
+      flex: 1;
+      min-width: 0;
+    }
+    .saved-reps-song-copy strong {
+      display: block;
+      font-size: 13.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .saved-reps-song-copy small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .saved-reps-moment {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--panel-3);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .saved-reps-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .saved-reps-btn {
+      flex: 1;
+      min-width: 140px;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .saved-reps-btn:hover {
+      border-color: var(--accent);
+    }
+    .saved-reps-btn.is-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #14120d;
+    }
+    .saved-reps-btn.is-sm {
+      flex: initial;
+      min-width: 0;
+      height: 36px;
+      font-size: 12.5px;
+    }
+    .saved-reps-controls {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .saved-reps-search {
+      width: 100%;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .saved-reps-search:focus {
+      border-color: var(--accent);
+    }
+    .saved-reps-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .saved-reps-chips::-webkit-scrollbar { display: none; }
+    .saved-reps-chip {
+      height: 31px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .saved-reps-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .saved-reps-month-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin: 14px 0 8px 4px;
+    }
+    .saved-reps-list {
+      display: grid;
+      gap: 10px;
+    }
+    .saved-reps-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .saved-reps-card.open {
+      border-color: var(--accent);
+    }
+    .saved-reps-summary {
+      width: 100%;
+      padding: 13px 14px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .saved-reps-datebox {
+      width: 44px;
+      height: 46px;
+      border-radius: 11px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .saved-reps-datebox strong {
+      font-size: 16px;
+      line-height: 1;
+    }
+    .saved-reps-datebox small {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2px;
+      font-weight: 600;
+    }
+    .saved-reps-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .saved-reps-info-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .saved-reps-info-top strong {
+      font-size: 14px;
+    }
+    .saved-reps-info p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .saved-reps-chevron {
+      color: var(--muted);
+      font-size: 18px;
+      transition: transform .18s ease;
+    }
+    .saved-reps-card.open .saved-reps-chevron {
+      transform: rotate(90deg);
+      color: var(--accent);
+    }
+    .saved-reps-body {
+      display: none;
+      padding: 0 14px 14px;
+      border-top: 1px solid var(--line);
+    }
+    .saved-reps-card.open .saved-reps-body {
+      display: block;
+    }
+    .saved-reps-state {
+      text-align: center;
+      padding: 32px 16px;
+      border-radius: 14px;
+      border: 1px dashed var(--line);
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .saved-reps-admin-bar {
+      margin-top: 20px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .saved-reps-admin-bar button {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      padding: 0;
+    }
+  </style>
+
+  <div class="saved-reps-overlay" id="savedRepsOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Repertórios salvos">
+    <div class="saved-reps-shell">
+      <div class="saved-reps-header">
+        <div class="saved-reps-header-copy">
+          <h2>Repertórios salvos</h2>
+          <p id="savedRepsSubtitle">Histórico da banda e Modo Ensaio</p>
+        </div>
+        <div class="saved-reps-header-actions">
+          <button class="saved-reps-icon-btn" id="savedRepsRefreshBtn" type="button" title="Atualizar lista">↻</button>
+          <button class="saved-reps-icon-btn" id="savedRepsCloseBtn" type="button">Fechar</button>
+        </div>
+      </div>
+
+      <div class="saved-reps-scroll">
+        <div id="savedRepsFeatured"></div>
+
+        <div class="saved-reps-controls">
+          <input class="saved-reps-search" id="savedRepsSearch" type="search" placeholder="Buscar por culto, música ou artista..." autocomplete="off" />
+          <div class="saved-reps-chips" id="savedRepsChips">
+            <button class="saved-reps-chip active" type="button" data-sr-filter="todos">Todos</button>
+            <button class="saved-reps-chip" type="button" data-sr-filter="PLANEJADO">Planejados</button>
+            <button class="saved-reps-chip" type="button" data-sr-filter="CANTADO">Realizados</button>
+          </div>
+        </div>
+
+        <div id="savedRepsList"></div>
+
+        <div class="saved-reps-admin-bar">
+          <span>Alterar status ou excluir repertórios?</span>
+          <button id="savedRepsAdminBtn" type="button">Gerenciar no Painel Admin →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var CACHE_KEY = "ma_saved_reps_cache_v1";
+      var MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+      var MONTHS_FULL = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+      var overlay = document.getElementById("savedRepsOverlay");
+      var featuredEl = document.getElementById("savedRepsFeatured");
+      var listEl = document.getElementById("savedRepsList");
+      var subtitleEl = document.getElementById("savedRepsSubtitle");
+      var searchEl = document.getElementById("savedRepsSearch");
+      var refreshBtn = document.getElementById("savedRepsRefreshBtn");
+      var closeBtn = document.getElementById("savedRepsCloseBtn");
+      var adminShortcutBtn = document.getElementById("savedRepsAdminBtn");
+
+      var allRepertoires = [];
+      var activeFilter = "todos";
+      var openIds = new Set();
+      var loading = false;
+
+      function esc(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function parseDate(iso) {
+        var parts = String(iso || "").split("-");
+        if (parts.length !== 3) {
+          return { day: "--", shortMonth: "", fullMonth: "Sem data", full: String(iso || "Data não informada") };
+        }
+        var y = Number(parts[0]);
+        var m = Number(parts[1]);
+        var d = Number(parts[2]);
+        if (!y || !m || !d || m < 1 || m > 12) {
+          return { day: "--", shortMonth: "", fullMonth: "Sem data", full: String(iso || "Data não informada") };
+        }
+        return {
+          day: String(d).padStart(2, "0"),
+          shortMonth: MONTHS_SHORT[m - 1],
+          fullMonth: MONTHS_FULL[m - 1] + " " + y,
+          full: String(d).padStart(2, "0") + "/" + String(m).padStart(2, "0") + "/" + y
+        };
+      }
+
+      function statusInfo(status) {
+        var s = String(status || "").toUpperCase();
+        if (s === "PLANEJADO" || s === "CONFIRMADO") return { label: s === "CONFIRMADO" ? "Confirmado" : "Planejado", cls: "is-planejado", bucket: "PLANEJADO" };
+        if (s === "CANTADO" || s === "REALIZADO") return { label: "Realizado", cls: "is-cantado", bucket: "CANTADO" };
+        return { label: status || "Salvo", cls: "", bucket: s };
+      }
+
+      function notify(msg) {
+        if (typeof window.showToast === "function") {
+          window.showToast(msg);
+          return;
+        }
+        console.log(msg);
+      }
+
+      function openRehearsalById(repId) {
+        closeSavedRepertoires();
+        if (typeof window.__openRepertoireRehearsal === "function") {
+          window.__openRepertoireRehearsal(String(repId));
+        } else {
+          window.location.search = "?rep=" + encodeURIComponent(String(repId));
+        }
+      }
+
+      function copyRepertoire(rep) {
+        var dt = parseDate(rep.dataCulto);
+        var itens = Array.isArray(rep.itens) ? rep.itens : [];
+        var baseUrl = window.location.href.split("?")[0].split("#")[0];
+        var link = baseUrl + "?rep=" + encodeURIComponent(String(rep.id || ""));
+        var lines = [
+          "♫ " + (rep.culto || "Repertório") + " — " + dt.full,
+          ""
+        ];
+        itens.forEach(function (it, idx) {
+          var moment = it.momento ? " (" + it.momento + ")" : "";
+          lines.push((it.ordem || idx + 1) + ". " + (it.title || "") + moment);
+        });
+        lines.push("");
+        lines.push("Modo Ensaio: " + link);
+        var text = lines.join("\n");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            notify("Resumo copiado para o WhatsApp");
+          }).catch(function () {
+            notify("Não foi possível copiar automaticamente");
+          });
+        } else {
+          notify("Link do ensaio: " + link);
+        }
+      }
+
+      function buildSongsHtml(rep) {
+        var itens = Array.isArray(rep.itens) ? rep.itens : [];
+        if (!itens.length) {
+          return '<div class="saved-reps-state" style="padding:14px;">Nenhuma música neste repertório.</div>';
+        }
+        return '<ul class="saved-reps-songs">' + itens.map(function (it, idx) {
+          return (
+            '<li class="saved-reps-song" data-sr-rehearsal="' + esc(rep.id) + '" title="Toque para abrir no Modo Ensaio">' +
+              '<span class="saved-reps-num">' + esc(it.ordem || (idx + 1)) + '</span>' +
+              '<span class="saved-reps-song-copy">' +
+                '<strong>' + esc(it.title || "Música") + '</strong>' +
+                '<small>' + esc(it.artist || "") + '</small>' +
+              '</span>' +
+              (it.momento ? '<span class="saved-reps-moment">' + esc(it.momento) + '</span>' : '') +
+            '</li>'
+          );
+        }).join("") + '</ul>';
+      }
+
+      function bindDynamicEvents() {
+        overlay.querySelectorAll("[data-sr-rehearsal]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            openRehearsalById(btn.getAttribute("data-sr-rehearsal"));
+          });
+        });
+
+        overlay.querySelectorAll("[data-sr-copy]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-sr-copy");
+            var found = allRepertoires.find(function (r) { return String(r.id) === String(id); });
+            if (found) copyRepertoire(found);
+          });
+        });
+
+        overlay.querySelectorAll("[data-sr-toggle]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-sr-toggle");
+            if (openIds.has(id)) openIds.delete(id);
+            else openIds.add(id);
+            render();
+          });
+        });
+      }
+
+      function render() {
+        var q = String(searchEl.value || "").trim().toLowerCase();
+        var filtered = allRepertoires.filter(function (rep) {
+          var st = statusInfo(rep.status);
+          if (activeFilter !== "todos" && st.bucket !== activeFilter) return false;
+          if (!q) return true;
+          var itens = Array.isArray(rep.itens) ? rep.itens : [];
+          var hay = [
+            rep.culto || "",
+            rep.dataCulto || "",
+            itens.map(function (i) { return (i.title || "") + " " + (i.artist || "") + " " + (i.momento || ""); }).join(" ")
+          ].join(" ").toLowerCase();
+          return hay.indexOf(q) >= 0;
+        });
+
+        subtitleEl.textContent = filtered.length === 1
+          ? "1 repertório disponível · Modo Ensaio"
+          : filtered.length + " repertórios disponíveis · Modo Ensaio";
+
+        if (loading && !allRepertoires.length) {
+          featuredEl.innerHTML = "";
+          listEl.innerHTML = '<div class="saved-reps-state">Carregando repertórios salvos...</div>';
+          return;
+        }
+
+        var showFeatured = !q && activeFilter === "todos" && filtered.length > 0;
+        var rest = filtered;
+
+        if (showFeatured) {
+          var top = filtered[0];
+          var dt = parseDate(top.dataCulto);
+          var st = statusInfo(top.status);
+          var count = Array.isArray(top.itens) ? top.itens.length : 0;
+          featuredEl.innerHTML =
+            '<article class="saved-reps-featured">' +
+              '<div class="saved-reps-eyebrow">' +
+                '<span class="saved-reps-eyebrow-label">★ Repertório mais recente</span>' +
+                '<span class="saved-reps-badge ' + esc(st.cls) + '">' + esc(st.label) + '</span>' +
+              '</div>' +
+              '<h3 class="saved-reps-featured-title">' + esc(top.culto || "Repertório") + '</h3>' +
+              '<div class="saved-reps-featured-meta">' + esc(dt.full) + ' · ' + count + (count === 1 ? " música" : " músicas") + '</div>' +
+              buildSongsHtml(top) +
+              '<div class="saved-reps-actions">' +
+                '<button class="saved-reps-btn is-primary" type="button" data-sr-rehearsal="' + esc(top.id) + '">▶ Abrir Modo Ensaio</button>' +
+                '<button class="saved-reps-btn" type="button" data-sr-copy="' + esc(top.id) + '">Copiar lista</button>' +
+              '</div>' +
+            '</article>';
+          rest = filtered.slice(1);
+        } else {
+          featuredEl.innerHTML = "";
+        }
+
+        if (!rest.length && !showFeatured) {
+          listEl.innerHTML = '<div class="saved-reps-state">Nenhum repertório encontrado para esse filtro.</div>';
+          return;
+        }
+
+        var groups = new Map();
+        rest.forEach(function (rep) {
+          var label = parseDate(rep.dataCulto).fullMonth;
+          if (!groups.has(label)) groups.set(label, []);
+          groups.get(label).push(rep);
+        });
+
+        var html = "";
+        groups.forEach(function (items, monthLabel) {
+          html += '<div class="saved-reps-month-label">' + esc(monthLabel) + '</div><div class="saved-reps-list">';
+          items.forEach(function (rep) {
+            var dt = parseDate(rep.dataCulto);
+            var st = statusInfo(rep.status);
+            var itens = Array.isArray(rep.itens) ? rep.itens : [];
+            var isOpen = openIds.has(String(rep.id)) || Boolean(q);
+            var summaryTitles = itens.map(function (i) { return i.title || ""; }).filter(Boolean).join(" · ");
+            html +=
+              '<article class="saved-reps-card' + (isOpen ? ' open' : '') + '">' +
+                '<button class="saved-reps-summary" type="button" data-sr-toggle="' + esc(rep.id) + '" aria-expanded="' + (isOpen ? "true" : "false") + '">' +
+                  '<span class="saved-reps-datebox"><strong>' + esc(dt.day) + '</strong><small>' + esc(dt.shortMonth) + '</small></span>' +
+                  '<span class="saved-reps-info">' +
+                    '<span class="saved-reps-info-top">' +
+                      '<strong>' + esc(rep.culto || "Repertório") + '</strong>' +
+                      '<span class="saved-reps-badge ' + esc(st.cls) + '">' + esc(st.label) + '</span>' +
+                    '</span>' +
+                    '<p>' + itens.length + (itens.length === 1 ? " música" : " músicas") + (summaryTitles ? " · " + esc(summaryTitles) : "") + '</p>' +
+                  '</span>' +
+                  '<span class="saved-reps-chevron" aria-hidden="true">›</span>' +
+                '</button>' +
+                '<div class="saved-reps-body">' +
+                  buildSongsHtml(rep) +
+                  '<div class="saved-reps-actions">' +
+                    '<button class="saved-reps-btn is-primary is-sm" type="button" data-sr-rehearsal="' + esc(rep.id) + '">▶ Modo Ensaio</button>' +
+                    '<button class="saved-reps-btn is-sm" type="button" data-sr-copy="' + esc(rep.id) + '">Copiar lista</button>' +
+                  '</div>' +
+                '</div>' +
+              '</article>';
+          });
+          html += '</div>';
+        });
+
+        listEl.innerHTML = html;
+        bindDynamicEvents();
+      }
+
+      function fetchRepertoires(force) {
+        if (loading && !force) return;
+        loading = true;
+        refreshBtn.disabled = true;
+        if (!allRepertoires.length) render();
+
+        var runner = typeof gasCall === "function"
+          ? gasCall("listarRepertoriosSalvos")
+          : new Promise(function (resolve, reject) {
+              google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).listarRepertoriosSalvos();
+            });
+
+        runner.then(function (res) {
+          var list = res && Array.isArray(res.repertorios) ? res.repertorios : [];
+          allRepertoires = list;
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)); } catch (e) {}
+          loading = false;
+          refreshBtn.disabled = false;
+          render();
+        }).catch(function (err) {
+          loading = false;
+          refreshBtn.disabled = false;
+          if (!allRepertoires.length) {
+            featuredEl.innerHTML = "";
+            listEl.innerHTML = '<div class="saved-reps-state">Não foi possível carregar os repertórios agora. Verifique se o <code>code.gs</code> foi atualizado e publicado.</div>';
+          } else {
+            notify("Exibindo cópia salva localmente");
+          }
+        });
+      }
+
+      function openSavedRepertoires() {
+        try {
+          var cached = localStorage.getItem(CACHE_KEY);
+          if (cached && !allRepertoires.length) {
+            var parsed = JSON.parse(cached);
+            if (Array.isArray(parsed)) allRepertoires = parsed;
+          }
+        } catch (e) {}
+
+        overlay.classList.add("open");
+        overlay.setAttribute("aria-hidden", "false");
+        if (window.__syncBodyScrollLock) window.__syncBodyScrollLock();
+        render();
+        fetchRepertoires(false);
+      }
+
+      function closeSavedRepertoires() {
+        overlay.classList.remove("open");
+        overlay.setAttribute("aria-hidden", "true");
+        if (window.__syncBodyScrollLock) window.__syncBodyScrollLock();
+      }
+
+      window.__openSavedRepertoires = openSavedRepertoires;
+
+      closeBtn.addEventListener("click", closeSavedRepertoires);
+      refreshBtn.addEventListener("click", function () { fetchRepertoires(true); });
+      overlay.addEventListener("click", function (e) {
+        if (e.target === overlay) closeSavedRepertoires();
+      });
+      searchEl.addEventListener("input", render);
+
+      document.querySelectorAll("[data-sr-filter]").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          document.querySelectorAll("[data-sr-filter]").forEach(function (c) { c.classList.remove("active"); });
+          chip.classList.add("active");
+          activeFilter = chip.getAttribute("data-sr-filter");
+          render();
+        });
+      });
+
+      adminShortcutBtn.addEventListener("click", function () {
+        closeSavedRepertoires();
+        var adminBtn = document.getElementById("adminBtn");
+        if (adminBtn) adminBtn.click();
+        setTimeout(function () {
+          var repSection = document.getElementById("adminCollapseRepertoires");
+          if (repSection && !repSection.classList.contains("open")) {
+            var t = repSection.querySelector(".admin-collapse-toggle");
+            if (t) t.click();
+          }
+        }, 120);
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && overlay.classList.contains("open")) {
+          closeSavedRepertoires();
+        }
+      });
+    })();
+  </script>
 
 </body>
 </html>
