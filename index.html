@@ -14,7 +14,7 @@
   <title>Ministério Adoração</title>
   <script>
     /* Diagnóstico: registra erros de script para que uma falha nunca passe em silêncio. */
-    window.__siteBuild = '2026-12-28a';
+    window.__siteBuild = '2026-12-28b';
     window.__siteErrors = [];
     /* Procura, em cada script da página, o trecho que o navegador não consegue ler. */
     window.__probeScripts = function () {
@@ -6929,7 +6929,7 @@
       </div>
 
       <div class="side-menu-foot">
-        Ministério Adoração · v2026.12c
+        Ministério Adoração · v2026.12d
       </div>
     </aside>
   </div>
@@ -11992,14 +11992,14 @@
       if(window.__syncBodyScrollLock) window.__syncBodyScrollLock();
 
       const now=new Date();
-      const targetMonth=(state.schedule&&state.confirmed&&state.schedule.mes)
-        ? state.schedule.mes
-        : `${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+      const localMonth=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+      const hasConfirmedInMemory=Boolean(state.schedule && state.confirmed && state.schedule.mes);
+      const targetMonth=hasConfirmedInMemory ? state.schedule.mes : localMonth;
 
       meta.textContent='Carregando...';
       content.innerHTML='<div class="scale-public-empty">Carregando escala confirmada...</div>';
 
-      if(state.schedule && state.confirmed && state.schedule.mes===targetMonth){
+      if(hasConfirmedInMemory){
         meta.textContent=monthLabel(targetMonth)+' • Confirmada';
         content.innerHTML=`<div class="scale-sheet-preview scale-vertical-preview">${buildVerticalScheduleHtml(state.schedule,false)}</div>`;
         return;
@@ -12012,7 +12012,9 @@
       }
 
       try{
-        const res=await gasCall('obterEscalaPublica',targetMonth);
+        // Envia vazio quando não há mês confirmado em memória para o servidor
+        // devolver o mês atual confirmado ou a última escala confirmada (ex.: mês seguinte).
+        const res=await gasCall('obterEscalaPublica','');
         const publicSchedule=normalizeScheduleData(res&&res.schedule?res.schedule:res);
         if(!publicSchedule || !publicSchedule.dias.length || publicSchedule.status!=='CONFIRMADA'){
           meta.textContent=monthLabel(targetMonth);
