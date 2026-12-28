@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ma-shell-v2026-12-28b';
+const CACHE_NAME = 'ma-shell-v2026-12-28c';
 const SHELL_ASSETS = [
   './',
   './index.html',

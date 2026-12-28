@@ -14,7 +14,7 @@
   <title>Ministério Adoração</title>
   <script>
     /* Diagnóstico: registra erros de script para que uma falha nunca passe em silêncio. */
-    window.__siteBuild = '2026-12-28b';
+    window.__siteBuild = '2026-12-28c';
     window.__siteErrors = [];
     /* Procura, em cada script da página, o trecho que o navegador não consegue ler. */
     window.__probeScripts = function () {
@@ -6803,6 +6803,169 @@
     .app-confirm-cancel{border:1px solid var(--ios-line,var(--line));background:var(--ios-surface-soft,var(--panel-2));color:var(--ios-muted,var(--muted))}
     .app-confirm-ok{border:1px solid rgba(201,52,57,.28);background:rgba(201,52,57,.14);color:var(--ios-danger,#ef747a)}
   </style>
+
+  <style>
+    /* ===== VISUAL EDITORIAL DA ESCALA (IGUAL À IMAGEM EXPORTADA) ===== */
+    .scale-ed-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .scale-ed-card {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--panel-2, rgba(45, 46, 50, .92));
+      border: 1px solid var(--line, rgba(235, 235, 245, .12));
+    }
+    .scale-ed-date {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px 6px;
+      border-radius: 12px;
+      background: var(--panel, rgba(39, 40, 44, .94));
+      border: 1px solid var(--line, rgba(235, 235, 245, .12));
+      min-height: 76px;
+    }
+    .scale-ed-date .ed-dow {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: var(--accent, #d1ae68);
+    }
+    .scale-ed-date .ed-num {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -.03em;
+      color: var(--text, #f7f7f8);
+      margin-top: 2px;
+    }
+    .scale-ed-date .ed-sub {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--muted, #a3a3aa);
+      margin-top: 4px;
+      line-height: 1.2;
+    }
+    .scale-ed-rows {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+    .scale-ed-row {
+      display: grid;
+      grid-template-columns: 104px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      min-width: 0;
+    }
+    .scale-ed-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 8px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .01em;
+      white-space: nowrap;
+      text-align: center;
+      background: var(--panel-3, rgba(58, 59, 64, .82));
+      color: var(--text, #f7f7f8);
+      border: 1px solid var(--line, rgba(235, 235, 245, .12));
+    }
+    .scale-ed-pill.gold {
+      background: #e2c27a;
+      color: #181611;
+      border-color: rgba(226, 194, 122, .65);
+    }
+    .scale-ed-pill.blue {
+      background: #3a5d87;
+      color: #f4f7fb;
+      border-color: rgba(96, 140, 194, .55);
+    }
+    .scale-ed-pill.inst {
+      background: rgba(255, 255, 255, .07);
+      color: var(--muted, #a3a3aa);
+      border-color: var(--line, rgba(235, 235, 245, .14));
+    }
+    html[data-theme="light"] .scale-ed-pill.inst {
+      background: rgba(24, 24, 27, .06);
+      color: #52525b;
+    }
+    .scale-ed-pill.empty {
+      opacity: .55;
+      border-style: dashed;
+    }
+    .scale-ed-names {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text, #f7f7f8);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .scale-ed-names.is-empty {
+      color: var(--muted, #a3a3aa);
+      font-weight: 500;
+    }
+    .scale-ed-select-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+    }
+    .scale-ed-select-wrap select {
+      flex: 1 1 120px;
+      min-width: 0;
+      width: 100%;
+      height: 36px;
+      padding: 0 8px;
+      border-radius: 9px;
+      border: 1px solid var(--line, rgba(235, 235, 245, .14));
+      background: var(--panel, rgba(39, 40, 44, .94));
+      color: var(--text, #f7f7f8);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+    .scale-ed-select-wrap select:focus {
+      border-color: var(--accent, #d1ae68);
+    }
+    @media (max-width: 440px) {
+      .scale-ed-card {
+        grid-template-columns: 60px minmax(0, 1fr);
+        gap: 10px;
+        padding: 12px 10px;
+      }
+      .scale-ed-date {
+        padding: 8px 4px;
+        min-height: 68px;
+      }
+      .scale-ed-date .ed-num {
+        font-size: 22px;
+      }
+      .scale-ed-row {
+        grid-template-columns: 92px minmax(0, 1fr);
+        gap: 8px;
+      }
+      .scale-ed-pill {
+        font-size: 10.5px;
+        padding: 5px 6px;
+      }
+      .scale-ed-names {
+        font-size: 13.5px;
+      }
+    }
+  </style>
+
 </head>
 
 <body>
@@ -6929,7 +7092,7 @@
       </div>
 
       <div class="side-menu-foot">
-        Ministério Adoração · v2026.12d
+        Ministério Adoração · v2026.12e
       </div>
     </aside>
   </div>
@@ -11044,37 +11207,22 @@
 
       let html=`
         <div class="scale-sheet-title">ESCALA • ${esc(monthLabel(schedule.mes||state.month).toUpperCase())}</div>
-        <div class="scale-vertical-legend">
-          <span class="scale-vertical-legend-item"><span class="scale-vertical-swatch gold"></span>Min. Manhã / Min. Quarta</span>
-          <span class="scale-vertical-legend-item"><span class="scale-vertical-swatch night"></span>Min. Noite</span>
-        </div>
-        <div class="scale-vertical-list">`;
+        <div class="scale-ed-list">`;
 
       days.forEach((day,dayIdx)=>{
         const parts=parseIsoParts(day.data);
         const vocalSlots=getDayVocalSlots(day);
         const instSlots=getDayInstrumentSlots(day);
-        const subtitle=day.tipo==='DOMINGO'
-          ? `${dateLabel(day.data)} • Manhã e Noite`
-          : `${dateLabel(day.data)} • Culto da Noite`;
+        const daySub=day.tipo==='DOMINGO' ? 'Manhã e Noite' : 'Noite';
 
         html+=`
-          <article class="scale-day-card">
-            <div class="scale-day-heading">
-              <div class="scale-date-chip">
-                <span class="weekday">${esc(parts.weekdayShort)}</span>
-                <span class="daynum">${esc(parts.dayPadded)}</span>
-              </div>
-              <div class="scale-day-title">
-                <strong>${esc(parts.weekdayFull)}</strong>
-                <span>${esc(subtitle)}</span>
-              </div>
-              <span class="scale-day-index">${pad(dayIdx+1)} / ${pad(days.length)}</span>
+          <article class="scale-ed-card">
+            <div class="scale-ed-date">
+              <span class="ed-dow">${esc(parts.weekdayShort)}</span>
+              <span class="ed-num">${esc(parts.dayPadded)}</span>
+              <span class="ed-sub">${esc(daySub)}</span>
             </div>
-
-            <div class="scale-vertical-group">
-              <div class="scale-vertical-group-title">Vocal</div>
-              <div class="scale-vertical-members">`;
+            <div class="scale-ed-rows">`;
 
         // No editor de domingo, mostra sempre o 4º slot opcional para permitir inclusão rápida.
         const renderVocalSlots=[...vocalSlots];
@@ -11084,8 +11232,12 @@
 
         renderVocalSlots.forEach((slot,slotIdx)=>{
           const roleText=vocalRoleLabel(day.tipo,slotIdx,slot);
-          const pillClass=vocalRoleClass(day.tipo,slotIdx,slot);
+          const roleCls=vocalRoleClass(day.tipo,slotIdx,slot);
           const isEmpty=!slot.integranteId && !slot.nome;
+          let pillTone='';
+          if(isEmpty) pillTone=' empty';
+          else if(roleCls==='scale-sheet-min') pillTone=' gold';
+          else if(roleCls==='scale-sheet-min-noite') pillTone=' blue';
 
           if(editable){
             const options=['<option value="">— Vago —</option>'];
@@ -11095,33 +11247,29 @@
               options.push(`<option value="${esc(m.id)}"${sel}>${esc(m.nome)}${avail?'':' (indisp.)'}</option>`);
             });
             html+=`
-              <div class="scale-vertical-member scale-sheet-cell ${pillClass}${isEmpty?' scale-vertical-member-empty':''}">
-                <span class="scale-vertical-role">${esc(roleText)}</span>
-                <select data-scale-edit="VOCAL" data-day="${dayIdx}" data-slot="${slotIdx}" aria-label="${esc(roleText)}">${options.join('')}</select>
+              <div class="scale-ed-row">
+                <span class="scale-ed-pill${pillTone}">${esc(roleText)}</span>
+                <div class="scale-ed-select-wrap">
+                  <select data-scale-edit="VOCAL" data-day="${dayIdx}" data-slot="${slotIdx}" aria-label="${esc(roleText)}">${options.join('')}</select>
+                </div>
               </div>`;
           }else{
             const displayName=slot.nome || '—';
             html+=`
-              <div class="scale-vertical-member scale-sheet-cell ${pillClass}${isEmpty?' scale-vertical-member-empty':''}">
-                <span class="scale-vertical-role">${esc(roleText)}</span>
-                <span class="scale-vertical-member-name">${esc(displayName)}</span>
+              <div class="scale-ed-row">
+                <span class="scale-ed-pill${pillTone}">${esc(roleText)}</span>
+                <span class="scale-ed-names${isEmpty?' is-empty':''}">${esc(displayName)}</span>
               </div>`;
           }
         });
 
-        html+=`
-              </div>
-            </div>
-
-            <div class="scale-vertical-group instrumental">
-              <div class="scale-vertical-group-title">Instrumental</div>
-              <div class="scale-vertical-members">`;
-
-        instSlots.forEach((slot,slotIdx)=>{
-          const instName=instrumentNames[slot.instrumento]||slot.instrumento||'Instrumento';
-          const isEmpty=!slot.integranteId && !slot.nome;
-
-          if(editable){
+        // Linha única de Instrumental — sem exibir o nome de cada instrumento
+        if(editable){
+          html+=`
+            <div class="scale-ed-row">
+              <span class="scale-ed-pill inst">Instrumental</span>
+              <div class="scale-ed-select-wrap">`;
+          instSlots.forEach((slot,slotIdx)=>{
             const pool=musicians.filter(m=>(m.instrumento||'OUTRO')===slot.instrumento);
             const fallbackPool=pool.length?pool:musicians;
             const options=['<option value="">— Vago —</option>'];
@@ -11130,23 +11278,25 @@
               const sel=String(m.id)===String(slot.integranteId)?' selected':'';
               options.push(`<option value="${esc(m.id)}"${sel}>${esc(m.nome)}${avail?'':' (indisp.)'}</option>`);
             });
-            html+=`
-              <div class="scale-vertical-member scale-sheet-cell scale-sheet-name${isEmpty?' scale-vertical-member-empty':''}">
-                <span class="scale-vertical-role">${esc(instName)}</span>
-                <select data-scale-edit="INSTRUMENTAL" data-day="${dayIdx}" data-slot="${slotIdx}" data-inst="${esc(slot.instrumento)}" aria-label="${esc(instName)}">${options.join('')}</select>
-              </div>`;
-          }else{
-            const displayName=slot.nome || '—';
-            html+=`
-              <div class="scale-vertical-member scale-sheet-cell scale-sheet-name${isEmpty?' scale-vertical-member-empty':''}">
-                <span class="scale-vertical-role">${esc(instName)}</span>
-                <span class="scale-vertical-member-name">${esc(displayName)}</span>
-              </div>`;
-          }
-        });
+            html+=`<select data-scale-edit="INSTRUMENTAL" data-day="${dayIdx}" data-slot="${slotIdx}" data-inst="${esc(slot.instrumento)}" aria-label="Músico ${slotIdx+1}">${options.join('')}</select>`;
+          });
+          html+=`
+              </div>
+            </div>`;
+        }else{
+          const instNames=instSlots
+            .filter(slot=>slot.integranteId || slot.nome)
+            .map(slot=>slot.nome || '')
+            .filter(Boolean);
+          const hasInst=instNames.length>0;
+          html+=`
+            <div class="scale-ed-row">
+              <span class="scale-ed-pill inst${hasInst?'':' empty'}">Instrumental</span>
+              <span class="scale-ed-names${hasInst?'':' is-empty'}">${hasInst?esc(instNames.join(', ')):'—'}</span>
+            </div>`;
+        }
 
         html+=`
-              </div>
             </div>
           </article>`;
       });
