@@ -14,7 +14,7 @@
   <title>Ministério Adoração</title>
   <script>
     /* Diagnóstico: registra erros de script para que uma falha nunca passe em silêncio. */
-    window.__siteBuild = '2026-12-18a';
+    window.__siteBuild = '2026-12-28a';
     window.__siteErrors = [];
     /* Procura, em cada script da página, o trecho que o navegador não consegue ler. */
     window.__probeScripts = function () {
@@ -6929,7 +6929,7 @@
       </div>
 
       <div class="side-menu-foot">
-        Ministério Adoração · v2026.12b
+        Ministério Adoração · v2026.12c
       </div>
     </aside>
   </div>
@@ -11441,7 +11441,7 @@
       }
     }
 
-    async function confirmSchedule(){
+    async function confirmSchedule(forceConfirm){
       if(!state.schedule)return;
       if(state.loading){
         setMessage('Aguarde o carregamento do mês selecionado.','error');
@@ -11453,10 +11453,30 @@
       try{
         state.schedule.status='CONFIRMADA';
         if(isAppsScript()){
-          await gasCall('confirmarEscalaMes',adminToken,state.month,state.schedule);
+          const res=await gasCall('confirmarEscalaMes',adminToken,state.month,state.schedule,Boolean(forceConfirm));
+          if(res && res.needsConfirmation){
+            const list=(res.avisos||[]).map(t=>'• '+String(t)).join('\n');
+            const msg='A prévia tem alterações fora das regras automáticas:\n\n'+list+'\n\nDeseja confirmar a escala mesmo assim?';
+            let proceed=false;
+            if(typeof window.showConfirm==='function'){
+              proceed=await window.showConfirm(msg,'Confirmar com avisos','Confirmar mesmo assim','Voltar e ajustar');
+            }else{
+              proceed=window.confirm(msg);
+            }
+            if(!proceed){
+              state.schedule.status='RASCUNHO';
+              setMessage('Confirmação cancelada. Ajuste a prévia ou confirme novamente.','');
+              return;
+            }
+            btn.disabled=false;
+            return await confirmSchedule(true);
+          }
+          state.confirmed=true;
+          setMessage(res && res.avisos && res.avisos.length ? 'Escala confirmada com avisos de edição manual.' : '');
+        }else{
+          state.confirmed=true;
+          setMessage('');
         }
-        state.confirmed=true;
-        setMessage('');
         renderScheduleEditor();
       }catch(err){
         state.schedule.status='RASCUNHO';
