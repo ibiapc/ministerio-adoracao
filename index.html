@@ -14,7 +14,7 @@
   <title>Ministério Adoração</title>
   <script>
     /* Diagnóstico: registra erros de script para que uma falha nunca passe em silêncio. */
-    window.__siteBuild = '2026-12-28c';
+    window.__siteBuild = '2026-12-28d';
     window.__siteErrors = [];
     /* Procura, em cada script da página, o trecho que o navegador não consegue ler. */
     window.__probeScripts = function () {
@@ -6966,6 +6966,130 @@
     }
   </style>
 
+
+  <style>
+    /* ===== CABEÇALHO EM CARTÃO + SELETOR DE MÊS (ESCALA DO MÊS) ===== */
+    .scale-public-viewer {
+      padding: 12px 12px 28px !important;
+      background: rgba(8, 9, 11, .72) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    html[data-theme="light"] .scale-public-viewer {
+      background: rgba(244, 243, 238, .88) !important;
+    }
+    .scale-public-shell {
+      width: min(100%, 780px) !important;
+      margin: 0 auto 40px !important;
+    }
+    .scale-public-top {
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px !important;
+      margin-bottom: 12px;
+      border-radius: 18px;
+      background: rgba(28, 30, 35, .94) !important;
+      border: 1px solid rgba(235, 235, 245, .14);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, .34);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    html[data-theme="light"] .scale-public-top {
+      background: rgba(255, 255, 255, .96) !important;
+      border: 1px solid rgba(24, 24, 27, .1);
+      box-shadow: 0 12px 28px rgba(24, 24, 27, .09);
+    }
+    .scale-public-top h2 {
+      margin: 0 !important;
+      font-size: 21px !important;
+      letter-spacing: -.025em;
+      line-height: 1.15;
+    }
+    .scale-public-top p {
+      margin: 3px 0 0 !important;
+      font-size: 12.5px !important;
+      color: var(--muted, #a3a3aa);
+    }
+    .scale-public-close {
+      height: 36px;
+      padding: 0 15px !important;
+      border-radius: 11px !important;
+      border: 1px solid var(--line, rgba(235, 235, 245, .16)) !important;
+      background: var(--panel-2, rgba(45, 46, 50, .92)) !important;
+      color: var(--text, #f7f7f8) !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    html[data-theme="light"] .scale-public-close {
+      background: #f4f3ee !important;
+      border-color: rgba(24, 24, 27, .12) !important;
+      color: #18181b !important;
+    }
+    .scale-month-nav {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px;
+      margin-bottom: 12px;
+      border-radius: 14px;
+      background: var(--panel, rgba(39, 40, 44, .94));
+      border: 1px solid var(--line, rgba(235, 235, 245, .12));
+      box-shadow: 0 8px 20px rgba(0, 0, 0, .14);
+    }
+    html[data-theme="light"] .scale-month-nav {
+      background: #ffffff;
+      border-color: rgba(24, 24, 27, .1);
+      box-shadow: 0 8px 20px rgba(24, 24, 27, .06);
+    }
+    .scale-month-nav.visible {
+      display: flex;
+    }
+    .scale-month-btn {
+      width: 38px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--line, rgba(235, 235, 245, .12));
+      background: var(--panel-2, rgba(45, 46, 50, .92));
+      color: var(--text, #f7f7f8);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color .15s, background .15s, opacity .15s;
+    }
+    html[data-theme="light"] .scale-month-btn {
+      background: #f4f3ee;
+      border-color: rgba(24, 24, 27, .1);
+      color: #18181b;
+    }
+    .scale-month-btn:hover:not(:disabled) {
+      border-color: var(--accent, #d1ae68);
+    }
+    .scale-month-btn:disabled {
+      opacity: .32;
+      cursor: not-allowed;
+    }
+    .scale-month-label {
+      flex: 1;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: .01em;
+      color: var(--text, #f7f7f8);
+    }
+  </style>
+
 </head>
 
 <body>
@@ -7092,7 +7216,7 @@
       </div>
 
       <div class="side-menu-foot">
-        Ministério Adoração · v2026.12e
+        Ministério Adoração · v2026.12f
       </div>
     </aside>
   </div>
@@ -7569,6 +7693,11 @@
           <p id="scalePublicMeta">Carregando...</p>
         </div>
         <button class="scale-public-close" id="scalePublicClose" type="button">Fechar</button>
+      </div>
+      <div class="scale-month-nav" id="scaleMonthNav" aria-label="Alternar mês da escala">
+        <button class="scale-month-btn" id="scaleMonthPrev" type="button" aria-label="Mês anterior">‹</button>
+        <span class="scale-month-label" id="scaleMonthNavLabel">—</span>
+        <button class="scale-month-btn" id="scaleMonthNext" type="button" aria-label="Próximo mês">›</button>
       </div>
       <div id="scalePublicContent">
         <div class="scale-public-empty">Carregando escala...</div>
@@ -12132,52 +12261,136 @@
     }
 
     // Visualizador público da escala confirmada ("Escala do mês" no menu)
-    async function openPublicScale(){
-      const viewer=q('scalePublicViewer');
-      const meta=q('scalePublicMeta');
-      const content=q('scalePublicContent');
+    const publicScaleState = {
+      months: [],
+      currentMonth: '',
+      cache: {}
+    };
+
+    function updatePublicMonthNav(){
+      const nav = q('scaleMonthNav');
+      const label = q('scaleMonthNavLabel');
+      const prevBtn = q('scaleMonthPrev');
+      const nextBtn = q('scaleMonthNext');
+      if(!nav || !label || !prevBtn || !nextBtn) return;
+
+      const list = publicScaleState.months || [];
+      if(list.length <= 1){
+        nav.classList.remove('visible');
+        return;
+      }
+
+      const idx = list.indexOf(publicScaleState.currentMonth);
+      nav.classList.add('visible');
+      label.textContent = publicScaleState.currentMonth ? monthLabel(publicScaleState.currentMonth) : '—';
+      prevBtn.disabled = idx <= 0;
+      nextBtn.disabled = idx < 0 || idx >= list.length - 1;
+    }
+
+    function renderPublicSchedule(publicSchedule, fallbackMonth){
+      const meta = q('scalePublicMeta');
+      const content = q('scalePublicContent');
+      const shownMonth = (publicSchedule && publicSchedule.mes) || fallbackMonth || '';
+      publicScaleState.currentMonth = shownMonth;
+      meta.textContent = shownMonth ? (monthLabel(shownMonth) + ' • Confirmada') : 'Confirmada';
+      content.innerHTML = `<div class="scale-sheet-preview scale-vertical-preview">${buildVerticalScheduleHtml(publicSchedule, false)}</div>`;
+      updatePublicMonthNav();
+    }
+
+    async function loadPublicScaleMonth(requestedMonth){
+      const meta = q('scalePublicMeta');
+      const content = q('scalePublicContent');
+
+      if(requestedMonth && publicScaleState.cache[requestedMonth]){
+        renderPublicSchedule(publicScaleState.cache[requestedMonth], requestedMonth);
+        return;
+      }
+
+      meta.textContent = requestedMonth ? (monthLabel(requestedMonth) + ' • Carregando...') : 'Carregando...';
+      content.innerHTML = '<div class="scale-public-empty">Carregando escala confirmada...</div>';
+
+      try{
+        const res = await gasCall('obterEscalaPublica', requestedMonth || '');
+        if(res && Array.isArray(res.mesesConfirmados) && res.mesesConfirmados.length){
+          publicScaleState.months = res.mesesConfirmados.slice();
+        }
+        const publicSchedule = normalizeScheduleData(res && res.schedule ? res.schedule : res);
+        if(!publicSchedule || !publicSchedule.dias.length || publicSchedule.status !== 'CONFIRMADA'){
+          const labelMonth = requestedMonth || publicScaleState.currentMonth || '';
+          meta.textContent = labelMonth ? monthLabel(labelMonth) : 'Escala do mês';
+          content.innerHTML = '<div class="scale-public-empty">A escala deste mês ainda não foi confirmada.</div>';
+          updatePublicMonthNav();
+          return;
+        }
+        const mKey = publicSchedule.mes || requestedMonth || '';
+        if(mKey){
+          publicScaleState.cache[mKey] = publicSchedule;
+          if(!publicScaleState.months.includes(mKey)){
+            publicScaleState.months.push(mKey);
+            publicScaleState.months.sort();
+          }
+        }
+        renderPublicSchedule(publicSchedule, mKey);
+      }catch(err){
+        meta.textContent = requestedMonth ? monthLabel(requestedMonth) : 'Escala do mês';
+        content.innerHTML = `<div class="scale-public-empty">${esc(err.message || 'Não foi possível carregar a escala.')}</div>`;
+        updatePublicMonthNav();
+      }
+    }
+
+    async function openPublicScale(requestedMonth){
+      const viewer = q('scalePublicViewer');
+      const meta = q('scalePublicMeta');
+      const content = q('scalePublicContent');
 
       viewer.classList.add('open');
-      viewer.setAttribute('aria-hidden','false');
+      viewer.setAttribute('aria-hidden', 'false');
       if(window.__syncBodyScrollLock) window.__syncBodyScrollLock();
 
-      const now=new Date();
-      const localMonth=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
-      const hasConfirmedInMemory=Boolean(state.schedule && state.confirmed && state.schedule.mes);
-      const targetMonth=hasConfirmedInMemory ? state.schedule.mes : localMonth;
-
-      meta.textContent='Carregando...';
-      content.innerHTML='<div class="scale-public-empty">Carregando escala confirmada...</div>';
-
+      const hasConfirmedInMemory = Boolean(state.schedule && state.confirmed && state.schedule.mes);
       if(hasConfirmedInMemory){
-        meta.textContent=monthLabel(targetMonth)+' • Confirmada';
-        content.innerHTML=`<div class="scale-sheet-preview scale-vertical-preview">${buildVerticalScheduleHtml(state.schedule,false)}</div>`;
-        return;
+        publicScaleState.cache[state.schedule.mes] = state.schedule;
+        if(!publicScaleState.months.includes(state.schedule.mes)){
+          publicScaleState.months.push(state.schedule.mes);
+          publicScaleState.months.sort();
+        }
       }
 
       if(!isAppsScript()){
-        meta.textContent=monthLabel(targetMonth);
-        content.innerHTML='<div class="scale-public-empty">Nenhuma escala confirmada disponível neste modo.</div>';
+        if(hasConfirmedInMemory){
+          renderPublicSchedule(state.schedule, state.schedule.mes);
+        }else{
+          const now = new Date();
+          meta.textContent = monthLabel(`${now.getFullYear()}-${pad(now.getMonth()+1)}`);
+          content.innerHTML = '<div class="scale-public-empty">Nenhuma escala confirmada disponível neste modo.</div>';
+        }
         return;
       }
 
-      try{
-        // Envia vazio quando não há mês confirmado em memória para o servidor
-        // devolver o mês atual confirmado ou a última escala confirmada (ex.: mês seguinte).
-        const res=await gasCall('obterEscalaPublica','');
-        const publicSchedule=normalizeScheduleData(res&&res.schedule?res.schedule:res);
-        if(!publicSchedule || !publicSchedule.dias.length || publicSchedule.status!=='CONFIRMADA'){
-          meta.textContent=monthLabel(targetMonth);
-          content.innerHTML='<div class="scale-public-empty">A escala deste mês ainda não foi confirmada.</div>';
-          return;
-        }
-        meta.textContent=monthLabel(publicSchedule.mes||targetMonth)+' • Confirmada';
-        content.innerHTML=`<div class="scale-sheet-preview scale-vertical-preview">${buildVerticalScheduleHtml(publicSchedule,false)}</div>`;
-      }catch(err){
-        meta.textContent=monthLabel(targetMonth);
-        content.innerHTML=`<div class="scale-public-empty">${esc(err.message||'Não foi possível carregar a escala.')}</div>`;
-      }
+      // Sempre busca do servidor ao abrir sem mês específico para trazer
+      // também a lista atualizada de meses confirmados.
+      const target = requestedMonth || (hasConfirmedInMemory ? state.schedule.mes : '');
+      await loadPublicScaleMonth(target);
     }
+
+    (function bindPublicMonthNav(){
+      const prevBtn = q('scaleMonthPrev');
+      const nextBtn = q('scaleMonthNext');
+      if(prevBtn){
+        prevBtn.addEventListener('click', () => {
+          const idx = publicScaleState.months.indexOf(publicScaleState.currentMonth);
+          if(idx > 0) loadPublicScaleMonth(publicScaleState.months[idx - 1]);
+        });
+      }
+      if(nextBtn){
+        nextBtn.addEventListener('click', () => {
+          const idx = publicScaleState.months.indexOf(publicScaleState.currentMonth);
+          if(idx >= 0 && idx < publicScaleState.months.length - 1){
+            loadPublicScaleMonth(publicScaleState.months[idx + 1]);
+          }
+        });
+      }
+    })();
 
     function closePublicScale(){
       const viewer=q('scalePublicViewer');
