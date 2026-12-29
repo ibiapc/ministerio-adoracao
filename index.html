@@ -14,7 +14,7 @@
   <title>Ministério Adoração</title>
   <script>
     /* Diagnóstico: registra erros de script para que uma falha nunca passe em silêncio. */
-    window.__siteBuild = '2026-12-29a';
+    window.__siteBuild = '2026-12-29b';
     window.__siteErrors = [];
     /* Procura, em cada script da página, o trecho que o navegador não consegue ler. */
     window.__probeScripts = function () {
@@ -7201,7 +7201,7 @@
       </div>
 
       <div class="side-menu-foot">
-        Ministério Adoração · v2026.12g
+        Ministério Adoração · v2026.12h
       </div>
     </aside>
   </div>
@@ -8121,6 +8121,7 @@
       try {
         if (isAppsScript()) {
           let usedCache = false;
+          let cachedVersion = "";
           try {
             const rawCache = localStorage.getItem(LIB_CACHE_KEY);
             if (rawCache) {
@@ -8128,6 +8129,7 @@
               if (parsed && Array.isArray(parsed.songs) && parsed.songs.length) {
                 songs = parsed.songs;
                 availableTags = Array.isArray(parsed.tags) ? parsed.tags : [];
+                cachedVersion = parsed.version ? String(parsed.version) : "";
                 buildSongSearchIndexes();
                 refreshArtists();
                 renderTagFilter();
@@ -8139,13 +8141,30 @@
           } catch (e) {}
 
           try {
-            const data = await gasCall("listarDados");
-            songs = Array.isArray(data.songs) ? data.songs : [];
-            availableTags = Array.isArray(data.tags) ? data.tags : [];
-            buildSongSearchIndexes();
-            try {
-              localStorage.setItem(LIB_CACHE_KEY, JSON.stringify({ songs, tags: availableTags, cachedAt: Date.now() }));
-            } catch (e) {}
+            let needsFullDownload = true;
+            if (usedCache && cachedVersion && !showMessage) {
+              try {
+                const ver = await gasCall("obterVersoesCache");
+                if (ver && ver.biblioteca && String(ver.biblioteca) === cachedVersion) {
+                  needsFullDownload = false;
+                  window.__lastCacheVersions = ver;
+                }
+              } catch (verErr) {
+                // Fallback seguro: se o servidor antigo ainda não tiver obterVersoesCache, baixa normal.
+                needsFullDownload = true;
+              }
+            }
+
+            if (needsFullDownload) {
+              const data = await gasCall("listarDados");
+              songs = Array.isArray(data.songs) ? data.songs : [];
+              availableTags = Array.isArray(data.tags) ? data.tags : [];
+              const remoteVer = data && data.version ? String(data.version) : "";
+              buildSongSearchIndexes();
+              try {
+                localStorage.setItem(LIB_CACHE_KEY, JSON.stringify({ songs, tags: availableTags, version: remoteVer, cachedAt: Date.now() }));
+              } catch (e) {}
+            }
           } catch (netErr) {
             if (usedCache) {
               setStatus("Exibindo cópia salva offline. Conecte-se à internet para atualizar.", "error");
@@ -13695,26 +13714,57 @@
         bindDynamicEvents();
       }
 
+      var cachedRepVersion = "";
+      function readRepCache() {
+        try {
+          var raw = localStorage.getItem(CACHE_KEY);
+          if (!raw) return null;
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return { list: parsed, version: "" };
+          if (parsed && Array.isArray(parsed.list)) return { list: parsed.list, version: String(parsed.version || "") };
+        } catch (e) {}
+        return null;
+      }
+
       function fetchRepertoires(force) {
         if (loading && !force) return;
         loading = true;
         refreshBtn.disabled = true;
         if (!allRepertoires.length) render();
 
-        var runner = typeof gasCall === "function"
-          ? gasCall("listarRepertoriosSalvos")
-          : new Promise(function (resolve, reject) {
-              google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).listarRepertoriosSalvos();
-            });
+        function downloadAll() {
+          var runner = typeof gasCall === "function"
+            ? gasCall("listarRepertoriosSalvos")
+            : new Promise(function (resolve, reject) {
+                google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).listarRepertoriosSalvos();
+              });
+          return runner.then(function (res) {
+            var list = res && Array.isArray(res.repertorios) ? res.repertorios : [];
+            var ver = res && res.version ? String(res.version) : "";
+            allRepertoires = list;
+            cachedRepVersion = ver;
+            try { localStorage.setItem(CACHE_KEY, JSON.stringify({ list: list, version: ver, cachedAt: Date.now() })); } catch (e) {}
+            loading = false;
+            refreshBtn.disabled = false;
+            render();
+          });
+        }
 
-        runner.then(function (res) {
-          var list = res && Array.isArray(res.repertorios) ? res.repertorios : [];
-          allRepertoires = list;
-          try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)); } catch (e) {}
-          loading = false;
-          refreshBtn.disabled = false;
-          render();
-        }).catch(function (err) {
+        var checkPromise;
+        if (!force && allRepertoires.length && cachedRepVersion && typeof gasCall === "function") {
+          checkPromise = gasCall("obterVersoesCache").then(function (ver) {
+            if (ver && ver.repertorios && String(ver.repertorios) === cachedRepVersion) {
+              loading = false;
+              refreshBtn.disabled = false;
+              return;
+            }
+            return downloadAll();
+          }).catch(function () { return downloadAll(); });
+        } else {
+          checkPromise = downloadAll();
+        }
+
+        checkPromise.catch(function (err) {
           loading = false;
           refreshBtn.disabled = false;
           if (!allRepertoires.length) {
@@ -13727,13 +13777,11 @@
       }
 
       function openSavedRepertoires() {
-        try {
-          var cached = localStorage.getItem(CACHE_KEY);
-          if (cached && !allRepertoires.length) {
-            var parsed = JSON.parse(cached);
-            if (Array.isArray(parsed)) allRepertoires = parsed;
-          }
-        } catch (e) {}
+        var cachedObj = readRepCache();
+        if (cachedObj && !allRepertoires.length) {
+          allRepertoires = cachedObj.list;
+          cachedRepVersion = cachedObj.version;
+        }
 
         overlay.classList.add("open");
         overlay.setAttribute("aria-hidden", "false");
